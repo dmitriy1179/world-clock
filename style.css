@@ -1,0 +1,20 @@
+form {
+  width: max-content;
+  margin: auto;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: 40px;
+  justify-content: center;
+  flex-wrap: wrap;
+
+  time {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    background: lightgray;
+  }
+}
