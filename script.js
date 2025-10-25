@@ -161,12 +161,14 @@ function handleNewClock(e) {
   const clock = new Clock(offset);
 
   clock.appendTo(list);
+  clock.run()
 }
 
 class Clock {
   constructor(offset) {
     this.offset = offset;
-    this.render(); 
+    this.render();
+    this.assignListeners();
   }
 
   render() {
@@ -179,7 +181,7 @@ class Clock {
       </time>
       <div>
         <button>Time</button>
-        <button>Date & time</button>
+        <button disabled>Date & time</button>
         <button>Remove</button>
       </div>
     `
@@ -187,10 +189,51 @@ class Clock {
     this.element = li;
   }
 
-  getCurrentDateTime() {
-    
+  assignListeners() {
+    const h3 = this.element.querySelector("h3");
+    const [timeBtn, dateTimeBtn, removeBtn] = this.element.querySelectorAll("button");
+
+    timeBtn.onclick= () => {
+      h3.hidden = true;
+      timeBtn.disabled = true;
+      dateTimeBtn.disabled = false;
+    }
+
+    dateTimeBtn.onclick = () => {
+      h3.hidden = false;
+      timeBtn.disabled = false;
+      dateTimeBtn.disabled = true;
+    }
+
+    removeBtn.onclick = () => {
+      this.element.remove();
+    }
   }
-  
+
+  getCurrentDateTime() {
+    const date = new Date;
+    date.setMilliseconds(this.offset);
+
+    const year = date.getUTCFullYear();
+    const month = String(date.getUTCMonth() + 1).padStart(2, 0);
+    const day = String(date.getUTCDate()).padStart(2, 0);
+    const hours = String(date.getUTCHours()).padStart(2, 0);
+    const minutes = String(date.getUTCMinutes()).padStart(2, 0);
+
+    return `${year}-${month}-${day} ${hours}:${minutes}`;
+  }
+
+  getCurrentDate() {
+    const date = new Date;
+    date.setMilliseconds(this.offset);
+
+    const year = date.getUTCFullYear();
+    const month = String(date.getUTCMonth() + 1).padStart(2, 0);
+    const day = String(date.getUTCDate()).padStart(2, 0);
+
+    return `${year}-${month}-${day}`;
+  }
+
   update() {
     const [timeEl, h3, h2] = this.element.querySelectorAll("*");
     const iso = this.getCurrentDateTime();
@@ -205,6 +248,12 @@ class Clock {
   appendTo(parent) {
     parent.append(this.element);
   }
+
+  run() {
+    this.update();
+    setInterval(this.update.bind(this), 1000);
+    // setInterval(() => this.update(), 1000);
+  }
 }
 
 function getOffset(city) {
@@ -218,7 +267,7 @@ function getOffset(city) {
   // }
   const i = cities.findIndex(c => c.city.toLowerCase() == city.toLowerCase());
   const offset = cities[i].utc_offset;
-  const [, h, m] = offset.split(/\D/);
+  const [h, m] = offset.match(/\d+/g);
 
   return (h * 60 + +m) * 60 * 1000;
 }
