@@ -156,7 +156,7 @@ function handleNewClock(e) {
   const cityName = form.city.value;
   const offset = getOffset(cityName);
 
-  if (offset === null) return;
+  if (offset === null) return alert("City timezone not found");
 
   const clock = new Clock(offset);
 
@@ -167,6 +167,7 @@ function handleNewClock(e) {
 class Clock {
   constructor(offset) {
     this.offset = offset;
+    this.withDate = true;
     this.render();
     this.assignListeners();
   }
@@ -190,58 +191,76 @@ class Clock {
   }
 
   assignListeners() {
-    const h3 = this.element.querySelector("h3");
     const [timeBtn, dateTimeBtn, removeBtn] = this.element.querySelectorAll("button");
+    const toggle = this.toggleDateView.bind(this);
 
-    timeBtn.onclick= () => {
-      h3.hidden = true;
-      timeBtn.disabled = true;
-      dateTimeBtn.disabled = false;
-    }
-
-    dateTimeBtn.onclick = () => {
-      h3.hidden = false;
-      timeBtn.disabled = false;
-      dateTimeBtn.disabled = true;
-    }
+    timeBtn.onclick = toggle;
+    dateTimeBtn.onclick = toggle;
 
     removeBtn.onclick = () => {
+      this.stop();
       this.element.remove();
     }
   }
 
-  getCurrentDateTime() {
+  toggleDateView() {
+    const h3 = this.element.querySelector("h3");
+    const [timeBtn, dateTimeBtn] = this.element.querySelectorAll("button");
+
+    this.withDate = !this.withDate;
+    h3.hidden = !h3.hidden;
+    timeBtn.disabled = !timeBtn.disabled;
+    dateTimeBtn.disabled = !dateTimeBtn.disabled;
+  }
+
+  stop() {
+    clearInterval(this.timerId);
+  }
+
+  /*   getCurrentDateTime() {
+       const date = new Date;
+       date.setMilliseconds(this.offset);
+   
+       const year = date.getUTCFullYear();
+       const month = String(date.getUTCMonth() + 1).padStart(2, 0);
+       const day = String(date.getUTCDate()).padStart(2, 0);
+       const hours = String(date.getUTCHours()).padStart(2, 0);
+       const minutes = String(date.getUTCMinutes()).padStart(2, 0);
+   
+       return `${year}-${month}-${day} ${hours}:${minutes}`;
+     }
+   
+     getCurrentDate() {
+       const date = new Date;
+       date.setMilliseconds(this.offset);
+   
+       const year = date.getUTCFullYear();
+       const month = String(date.getUTCMonth() + 1).padStart(2, 0);
+       const day = String(date.getUTCDate()).padStart(2, 0);
+   
+       return `${year}-${month}-${day}`;
+     }
+    */
+  getCurrentTime() {
     const date = new Date;
     date.setMilliseconds(this.offset);
 
+    const hours = String(date.getUTCHours()).padStart(2, 0);
+    const minutes = String(date.getUTCMinutes()).padStart(2, 0);
     const year = date.getUTCFullYear();
     const month = String(date.getUTCMonth() + 1).padStart(2, 0);
     const day = String(date.getUTCDate()).padStart(2, 0);
-    const hours = String(date.getUTCHours()).padStart(2, 0);
-    const minutes = String(date.getUTCMinutes()).padStart(2, 0);
 
     return `${year}-${month}-${day} ${hours}:${minutes}`;
   }
 
-  getCurrentDate() {
-    const date = new Date;
-    date.setMilliseconds(this.offset);
-
-    const year = date.getUTCFullYear();
-    const month = String(date.getUTCMonth() + 1).padStart(2, 0);
-    const day = String(date.getUTCDate()).padStart(2, 0);
-
-    return `${year}-${month}-${day}`;
-  }
-
   update() {
     const [timeEl, h3, h2] = this.element.querySelectorAll("*");
-    const iso = this.getCurrentDateTime();
-    const date = this.getCurrentDate();
-    const time = iso.replace(date, "").slice(1);
+    const iso = this.getCurrentTime();
+    const [date, time] = iso.split(" ");
 
-    timeEl.dateTime = iso;
     h3.innerText = date;
+    timeEl.dateTime = iso;
     h2.innerText = time;
   }
 
@@ -251,7 +270,7 @@ class Clock {
 
   run() {
     this.update();
-    setInterval(this.update.bind(this), 1000);
+    this.timerId = setInterval(this.update.bind(this), 1000);
     // setInterval(() => this.update(), 1000);
   }
 }
@@ -266,8 +285,106 @@ function getOffset(city) {
   //   }
   // }
   const i = cities.findIndex(c => c.city.toLowerCase() == city.toLowerCase());
+
+  if (i == -1) return null;
+
   const offset = cities[i].utc_offset;
   const [h, m] = offset.match(/\d+/g);
 
   return (h * 60 + +m) * 60 * 1000;
 }
+
+class User {
+  static users = [];
+  constructor(name, role) {
+    if (role !== "admin" && role !== "user") {
+      alert("Role must be either 'admin' or 'user'");
+      return;
+    }
+    this.name = name;
+    this.role = role;
+    User.users.push(this);
+  }
+
+  getName() {
+    return this.name;
+  }
+
+  changeName(newName) {
+    this.name = newName;
+  }
+
+  getRole() {
+    return this.role;
+  }
+
+  changeRole(role) {
+    if (role !== "admin" && role !== "user") {
+      alert("Role must be either 'admin' or 'user'");
+      return;
+    }
+    this.role = role;
+  }
+}
+
+const user = new User("Peter", "admin");
+console.log("user", user);
+
+user.changeName("Alex");
+console.log("newUserName", user);
+
+
+const user1 = new User("Bob", "user");
+console.log("user1", user1);
+
+user1.changeRole("newUser");
+console.log("newUser1Role", user1);
+
+console.log("users", User.users)
+
+class Admin {
+  addUser(name, role) {
+    return new User(name, role);
+  }
+
+  removeUser(name) {
+    const index = User.users.findIndex(user => user.getName() === name);
+    if (index !== -1) {
+      User.users.splice(index, 1);
+    } else {
+      alert("User not found");
+    }
+  }
+
+  changeUserRole(name, role) {
+    const user = User.users.find(user => user.getName() === name);
+    if (user) {
+      (user.getRole !== role) ? user.changeRole(role) : alert("The user has this role set");
+    } else {
+      alert("User not found");
+    }
+  }
+
+  getAllUsers() {
+    return User.users;
+  }
+  
+  removeAllUsers() {
+    User.users.length = 0;
+  }
+}
+const admin = new Admin;
+
+admin.addUser("Ivan", "user");
+console.log("addUser", User.users)
+
+admin.changeUserRole("Bob", "admin");
+console.log("changeUserRole", User.users)
+
+console.log("getAllUsers", admin.getAllUsers())
+
+// admin.removeUser("Alex");
+// console.log("removeUser", User.users);
+
+// admin.removeAllUsers();
+// console.log("removeAllUsers", User.users);
